@@ -1,0 +1,310 @@
+--// LOAD LIBRARY
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/memejames/elerium-v2-ui-library/main/Library", true))()
+
+--// SERVICES
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+
+--// WINDOW
+local window = library:AddWindow("Private Udin | Welcome "..player.Name, {
+    main_color = Color3.fromRGB(10, 10, 30), -- hitam + biru dikit (premium)
+    min_size = Vector2.new(550, 550),
+    can_resize = false,
+})
+
+local Killing = window:AddTab("Killing")
+
+-- Auto Punch [No Animation] Toggle
+local autoPunchNoAnim = false
+Killing:AddSwitch("Auto Punch", function(state)
+    autoPunchNoAnim = state
+
+    while autoPunchNoAnim do
+        local player = game.Players.LocalPlayer
+        local playerName = player.Name
+        local punchTool =
+            player.Backpack:FindFirstChild("Punch") or
+            game.Workspace:FindFirstChild(playerName):FindFirstChild("Punch")
+
+        if punchTool then
+            if punchTool.Parent ~= game.Workspace:FindFirstChild(playerName) then
+                punchTool.Parent = game.Workspace:FindFirstChild(playerName) -- Equip the tool
+            end
+
+            -- Fire the punch event for both hands
+            player.muscleEvent:FireServer("punch", "rightHand")
+            player.muscleEvent:FireServer("punch", "leftHand")
+        else
+            warn("Punch tool not found")
+            autoPunchNoAnim = false -- Stop loop if tool is missing
+        end
+
+        wait() -- Adjust delay if needed
+    end
+end)
+
+Killing:AddButton("Speed Punch", function()
+    local player = game.Players.LocalPlayer
+    local punch = player.Backpack:FindFirstChild("Punch")
+    local character = game.Workspace:FindFirstChild(player.Name)
+    local punch1
+
+    if character then
+        punch1 = character:FindFirstChild("Punch")
+    end
+
+    local attackTime = 0 -- Fast punch time
+
+    if punch and punch:FindFirstChild("attackTime") then
+        punch.attackTime.Value = attackTime
+    elseif punch1 and punch1:FindFirstChild("attackTime") then
+        punch1.attackTime.Value = attackTime
+    end
+end)
+
+Killing:AddButton("Normal Punch", function()
+    local player = game.Players.LocalPlayer
+    local punch = player.Backpack:FindFirstChild("Punch")
+    local character = game.Workspace:FindFirstChild(player.Name)
+    local punch1
+
+    if character then
+        punch1 = character:FindFirstChild("Punch")
+    end
+
+    local attackTime = 0.35 -- Default punch time
+
+    if punch and punch:FindFirstChild("attackTime") then
+        punch.attackTime.Value = attackTime
+    elseif punch1 and punch1:FindFirstChild("attackTime") then
+        punch1.attackTime.Value = attackTime
+    end
+end)
+
+local whitelist = {} -- Table to store whitelisted players
+
+-- Create the Whitelist Textbox
+Killing:AddTextBox("Whitelist Player", function(text)
+    local targetPlayer = game.Players:FindFirstChild(text)
+    if targetPlayer then
+        whitelist[targetPlayer.Name] = true
+    end
+end)
+
+-- Auto Kill Toggle
+local autoKill = false
+Killing:AddSwitch("Auto Kill", function(bool)
+    autoKill = bool -- Control variable
+
+    while autoKill do
+        local player = game.Players.LocalPlayer
+
+        for _, target in ipairs(game.Players:GetPlayers()) do
+            if target ~= player and not whitelist[target.Name] then -- Exclude whitelisted players and the local player
+                local targetChar = target.Character
+                local rootPart = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+
+                if rootPart then
+                    local rightHand = player.Character and player.Character:FindFirstChild("RightHand")
+                    local leftHand = player.Character and player.Character:FindFirstChild("LeftHand")
+
+                    if rightHand and leftHand then
+                        firetouchinterest(rightHand, rootPart, 1) -- Start touch event
+                        firetouchinterest(leftHand, rootPart, 1)
+                        firetouchinterest(rightHand, rootPart, 0) -- End touch event
+                        firetouchinterest(leftHand, rootPart, 0)
+                    end
+                end
+            end
+        end
+
+        wait(0.1) -- Adjust the delay for optimized performance
+    end
+end)
+
+local targetPlayerName = nil -- Variable to store the target player name
+
+-- Create the Target Name Textbox
+Killing:AddTextBox("Player Username", function(text)
+    targetPlayerName = text
+end)
+
+Killing:AddSwitch("Auto Whitelist Friends", function(bool)
+   _G.autoWhitelistFriends = bool
+    
+    if bool then
+        for _, player in pairs(game.Players:GetPlayers()) do
+            if player:IsFriendsWith(game.Players.LocalPlayer.UserId) then
+                local playerInfo = player.Name .. " (" .. player.DisplayName .. ")"
+                if not table.find(_G.whitelistedPlayers, playerInfo) then
+                    table.insert(_G.whitelistedPlayers, playerInfo)
+                end
+            end
+        end
+        updateWhitelistedPlayersLabel()
+    end
+end)
+
+game.Players.PlayerAdded:Connect(function(player)
+    if _G.autoWhitelistFriends and player:IsFriendsWith(game.Players.LocalPlayer.UserId) then
+        local playerInfo = player.Name .. " (" .. player.DisplayName .. ")"
+        if not table.find(_G.whitelistedPlayers, playerInfo) then
+            table.insert(_G.whitelistedPlayers, playerInfo)
+            updateWhitelistedPlayersLabel()
+        end
+    end
+end)
+
+
+-- Kill Target Toggle
+local killTarget = false
+Killing:AddSwitch("Auto Kill Player", function(bool)
+    killTarget = bool -- Control variable
+
+    while killTarget do
+        local player = game.Players.LocalPlayer
+        local target = game.Players:FindFirstChild(targetPlayerName)
+
+        if target and target ~= player then
+            local targetChar = target.Character
+            local rootPart = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+
+            if rootPart then
+                local rightHand = player.Character and player.Character:FindFirstChild("RightHand")
+                local leftHand = player.Character and player.Character:FindFirstChild("LeftHand")
+
+                if rightHand and leftHand then
+                    firetouchinterest(rightHand, rootPart, 1) -- Start touch event
+                    firetouchinterest(leftHand, rootPart, 1)
+                    firetouchinterest(rightHand, rootPart, 0) -- End touch event
+                    firetouchinterest(leftHand, rootPart, 0)
+                end
+            end
+        end
+
+        wait(0.1) -- Adjust the delay as needed
+    end
+end)
+
+local switch = Killing:AddSwitch("View Player", function(Value)
+end)
+
+Killing:AddLabel("-------------")
+
+Killing:AddTextBox("Ring Aura Size", function(text)
+end)
+
+Killing:AddTextBox("Whitelist Player", function(text)
+end)
+
+local switch = Killing:AddSwitch("Enable Ring Aura", function(Value)
+end)
+
+local TrackStats = window:AddTab("Track Stats")
+
+local targetPlayer = nil
+
+local textbox = TrackStats:AddTextBox("Player Username", function(text)
+    local player = game.Players:FindFirstChild(text)
+    if player then
+        targetPlayer = player
+    else
+        targetPlayer = nil
+        resetTargetStats()
+    end
+end)
+
+local labels = {
+    TargetStats = TrackStats:AddLabel("Target Stats:"),
+    StrengthLabel = TrackStats:AddLabel("Strength: 0"),
+    DurabilityLabel = TrackStats:AddLabel("Durability: 0"),
+    AgilityLabel = TrackStats:AddLabel("Agility: 0"),
+    RebirthsLabel = TrackStats:AddLabel("Rebirths: 0"),
+    KillsLabel = TrackStats:AddLabel("Kills: 0"),
+    EvilKarmaLabel = TrackStats:AddLabel("Evil Karma: 0"),
+    GoodKarmaLabel = TrackStats:AddLabel("Good Karma: 0"),
+    EquippedPetsLabel = TrackStats:AddLabel("Equipped Pets:"),
+}
+
+-- Create pet labels
+for i = 1, 8 do
+    labels["Pet" .. i .. "Label"] = TrackStats:AddLabel("Pet" .. i .. ": No pet Equipped")
+end
+
+local function updateTargetStats()
+    if not targetPlayer then return end
+
+    local leaderstats = targetPlayer:FindFirstChild("leaderstats")
+    local goodKarma = targetPlayer:FindFirstChild("goodKarma")
+    local evilKarma = targetPlayer:FindFirstChild("evilKarma")
+
+    if leaderstats then
+        labels.StrengthLabel.Text = "Strength: " .. abbreviateNumber(leaderstats:FindFirstChild("Strength") and leaderstats.Strength.Value or 0)
+        labels.DurabilityLabel.Text = "Durability: " .. abbreviateNumber(targetPlayer:FindFirstChild("Durability") and targetPlayer.Durability.Value or 0)
+        labels.AgilityLabel.Text = "Agility: " .. abbreviateNumber(targetPlayer:FindFirstChild("Agility") and targetPlayer.Agility.Value or 0)
+        labels.RebirthsLabel.Text = "Rebirths: " .. abbreviateNumber(leaderstats:FindFirstChild("Rebirths") and leaderstats.Rebirths.Value or 0)
+        labels.KillsLabel.Text = "Kills: " .. abbreviateNumber(leaderstats:FindFirstChild("Kills") and leaderstats.Kills.Value or 0)
+    end
+
+    labels.EvilKarmaLabel.Text = "Evil Karma: " .. abbreviateNumber(evilKarma and evilKarma.Value or 0)
+    labels.GoodKarmaLabel.Text = "Good Karma: " .. abbreviateNumber(goodKarma and goodKarma.Value or 0)
+
+    -- Update pet labels properly (reading the pet name from IntValue instances)
+    for i = 1, 8 do
+        local petValue = targetPlayer:FindFirstChild("pet" .. i)
+        if petValue and petValue:IsA("IntValue") and petValue.Value ~= "" then
+            labels["Pet" .. i .. "Label"].Text = "Pet" .. i .. ": " .. petValue.Value
+        else
+            labels["Pet" .. i .. "Label"].Text = "Pet" .. i .. ": No pet Equipped"
+        end
+    end
+end
+
+local function resetTargetStats()
+    labels.StrengthLabel.Text = "Strength: 0"
+    labels.DurabilityLabel.Text = "Durability: 0"
+    labels.AgilityLabel.Text = "Agility: 0"
+    labels.RebirthsLabel.Text = "Rebirths: 0"
+    labels.KillsLabel.Text = "Kills: 0"
+    labels.EvilKarmaLabel.Text = "Evil Karma: 0"
+    labels.GoodKarmaLabel.Text = "Good Karma: 0"
+
+    for i = 1, 8 do
+        labels["Pet" .. i .. "Label"].Text = "Pet" .. i .. ": No pet Equipped"
+    end
+end
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if targetPlayer then
+            updateTargetStats()
+        end
+    end
+end)
+
+local autoSizeLoop = nil
+
+local switch = Server:AddSwitch("Auto Size 2", function(state)
+    if state then
+        autoSizeLoop = task.spawn(function()
+            while task.wait(0) do
+                game:GetService("ReplicatedStorage").rEvents.changeSpeedSizeRemote:InvokeServer("changeSize", 2)
+            end
+        end)
+    else
+        if autoSizeLoop then
+            task.cancel(autoSizeLoop)
+            autoSizeLoop = nil
+        end
+    end
+end)
+
+local switch = Server:AddSwitch("Hide All Frames", function(state)
+    local rSto = game:GetService("ReplicatedStorage")
+		for _, obj in pairs(rSto:GetChildren()) do
+			if obj.Name:match("Frame$") then
+				obj.Visible = not state
+			end
+		end
+end)
